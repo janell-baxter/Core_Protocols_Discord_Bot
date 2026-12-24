@@ -1,5 +1,6 @@
 # Core Protocols Discord Bot
-Structured use of the [Core Protocols](https://mccarthyshow.com/the-core/) in Discord.
+Structured use of the [Core Protocols](https://mccarthyshow.com/the-core/) in Discord. 
+* The bot facilitates communication between team members without independently retaining their emotional disclosures or proposal content.
 
 ## Why The Core Protocols?
 The Core is a set of best practices from over 25 years of research from [Jim](https://twitter.com/mccarthyjim1) and [Michele](https://twitter.com/michmccarthy) McCarthy and the teams they have worked with. It includes Core Commitments for the team to create a high functioning environment, and a set of Core Protocols to help the team better understand and support those commitments.
