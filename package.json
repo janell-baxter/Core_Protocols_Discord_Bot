@@ -10,7 +10,7 @@
   "author": "Original template provided by Shay DeWael, additional code by J. Baxter, core protocols by Jim and Michele McCarthy",
   "license": "GPLv3",
   "engines": {
-    "node": "16.x"
+     "node": "24.x"
   },
   "dependencies": {
     "discord-interactions": "^3.2.0",
