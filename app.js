@@ -35,13 +35,14 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ verify: VerifyDiscordRequest(process.env.PUBLIC_KEY) }));
 
 // -----------------------------------
-// Obtain user ID
+// User ID extraction
 // -----------------------------------
 
 const userId =
   interaction.member?.user?.id ??
   interaction.user?.id;
 
+// Error handling for missing user ID
 if (!userId) {
   return res.status(400).json({
     error: "Missing interaction user"
