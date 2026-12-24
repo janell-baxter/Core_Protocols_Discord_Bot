@@ -255,7 +255,7 @@ if (type === InteractionType.PING) {
        if (max > 1 && i < (max-2)){checkinvalues += ", ";}
        if (i === (max-2)){ checkinvalues += ", and ";}
      }
-      console.log(req.body);
+      
 
       // Send results
       return res.send({
