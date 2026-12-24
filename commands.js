@@ -1,15 +1,23 @@
 //*********************** BASIC FUNCTIONALITY *************************//
-import { capitalize, DiscordRequest } from "./utils.js";
-export async function HasGuildCommands(appId, guildId, commands) {  if (guildId === "" || appId === "") return;commands.forEach((c) => HasGuildCommand(appId, guildId, c));}
+import { DiscordRequest } from "./utils.js";
+
+export async function HasGuildCommands(appId, guildId, commands) {
+  if (!appId || !guildId) {
+    console.warn("Skipping guild command registration: APP_ID or GUILD_ID is not configured");
+    return;
+  }
+  await Promise.all(commands.map((command) => HasGuildCommand(appId, guildId, command)));
+}
+
 // Checks for a command
 async function HasGuildCommand(appId, guildId, command) {
   // API endpoint to get and post guild commands
   const endpoint = `applications/${appId}/guilds/${guildId}/commands`;
   try { const res = await DiscordRequest(endpoint, { method: "GET" }); const data = await res.json();
-    if (data) {const installedNames = data.map((c) => c["name"]);
-      if (!installedNames.includes(command["name"])) {
-        console.log(`Installing "${command["name"]}"`);
-        InstallGuildCommand(appId, guildId, command);
+    if (Array.isArray(data)) {const installedNames = data.map((c) => c["name"]);
+      if (!installedNames.includes(command.name)) {
+        console.log(`Installing "${command.name}"`);
+        await InstallGuildCommand(appId, guildId, command);
       } else { console.log(`"${command["name"]}" command already installed`);}}} catch (err) {console.error(err);}
 }
 // Command installation

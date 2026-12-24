@@ -6,10 +6,17 @@ export function VerifyDiscordRequest(clientKey) {
     const signature = req.get('X-Signature-Ed25519');
     const timestamp = req.get('X-Signature-Timestamp');
 
+    if (!clientKey || !signature || !timestamp) {
+      const error = new Error('Missing Discord request signature');
+      error.status = 401;
+      throw error;
+    }
+
     const isValidRequest = verifyKey(buf, signature, timestamp, clientKey);
     if (!isValidRequest) {
-      res.status(401).send('Bad request signature');
-      throw new Error('Bad request signature');
+      const error = new Error('Bad request signature');
+      error.status = 401;
+      throw error;
     }
   };
 }
@@ -17,8 +24,10 @@ export function VerifyDiscordRequest(clientKey) {
 export async function DiscordRequest(endpoint, options) {
   // append endpoint to root API URL
   const url = 'https://discord.com/api/v10/' + endpoint;
-  // Stringify payloads
-  if (options.body) options.body = JSON.stringify(options.body);
+  if (!process.env.DISCORD_TOKEN) throw new Error('DISCORD_TOKEN is not configured');
+
+  const requestOptions = { ...options };
+  if (requestOptions.body) requestOptions.body = JSON.stringify(requestOptions.body);
   // Use node-fetch to make requests
   const res = await fetch(url, {
     headers: {
@@ -26,13 +35,17 @@ export async function DiscordRequest(endpoint, options) {
       'Content-Type': 'application/json; charset=UTF-8',
       'User-Agent': 'DiscordBot'
     },
-    ...options
+    ...requestOptions
   });
   // throw API errors
   if (!res.ok) {
-    const data = await res.json();
-    console.log(res.status);
-    throw new Error(JSON.stringify(data));
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      data = await res.text();
+    }
+    throw new Error(`Discord API ${res.status}: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
   }
   // return original response
   return res;

@@ -5,7 +5,9 @@
   "main": "app.js",
   "type": "module",
   "scripts": {
-    "start": "node app.js"
+    "start": "node app.js",
+    "test": "node --test",
+    "check": "node --check app.js && node --check commands.js && node --check utils.js"
   },
   "author": "Original template provided by Shay DeWael, additional code by J. Baxter, core protocols by Jim and Michele McCarthy",
   "license": "GPLv3",

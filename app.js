@@ -2,19 +2,10 @@ import express from "express";
 import {
   InteractionType,
   InteractionResponseType,
-  InteractionResponseFlags,
   MessageComponentTypes,
   ButtonStyleTypes,
 } from "discord-interactions";
-import {
-  VerifyDiscordRequest,
-  getRandomEmoji,
-  DiscordRequest,
-} from "./utils.js";
-
-// -----------------------------------
-// Import commands
-// -----------------------------------
+import { VerifyDiscordRequest } from "./utils.js";
 import {
   DECIDER_COMMAND,
   CHECK_IN_COMMAND,
@@ -24,304 +15,194 @@ import {
   HasGuildCommands,
 } from "./commands.js";
 
-
-// -----------------------------------
-// Create app
-// -----------------------------------
 const app = express();
-// Get port, or default to 3000
 const PORT = process.env.PORT || 3000;
-// Parse request body and verifies incoming requests using discord-interactions package
 app.use(express.json({ verify: VerifyDiscordRequest(process.env.PUBLIC_KEY) }));
 
-// -----------------------------------
-// User ID extraction
-// -----------------------------------
-
-const userId =
-  interaction.member?.user?.id ??
-  interaction.user?.id;
-
-// Error handling for missing user ID
-if (!userId) {
-  return res.status(400).json({
-    error: "Missing interaction user"
-  });
+export function getInteractionUserId(interaction) {
+  return interaction.member?.user?.id ?? interaction.user?.id ?? null;
 }
 
-// -----------------------------------
-// Interactions endpoint URL where Discord will send HTTP requests
-// -----------------------------------
-
-app.post("/interactions", async function (req, res) {
-// Interaction type and data
-const { type, id, data } = req.body;
-  
-  
-// -----------------------------------
-// Handle verification requests
-// -----------------------------------
-  
-if (type === InteractionType.PING) {
-  return res.send({ type: InteractionResponseType.PONG });
+export function formatCheckinValues(values) {
+  if (!Array.isArray(values) || values.length === 0) return "";
+  if (values.length === 1) return values[0];
+  if (values.length === 2) return `${values[0]} and ${values[1]}`;
+  return `${values.slice(0, -1).join(", ")}, and ${values.at(-1)}`;
 }
-  
-// -----------------------------------
-// Handle slash command requests
-// See https://discord.com/developers/docs/interactions/application-commands#slash-commands
-// -----------------------------------
+
+app.post("/interactions", async (req, res) => {
+  const { type, data } = req.body;
+
+  if (type === InteractionType.PING) {
+    return res.send({ type: InteractionResponseType.PONG });
+  }
 
   if (type === InteractionType.APPLICATION_COMMAND) {
-    const { name } = data;
+    const name = data?.name;
+
     if (name === "decider" || name === "propose") {
-    // Send a modal as response
-    // Text inputs must be inside of an action component
-    // See https://discord.com/developers/docs/interactions/message-components#text-inputs-text-input-structure
-                  
       return res.send({
         type: InteractionResponseType.APPLICATION_MODAL,
         data: {
           custom_id: "decider_proposal",
           title: "Decider Protocol",
-          components: [
-            {
-              type: MessageComponentTypes.ACTION_ROW,
-              components: [
-                {
-                  type: MessageComponentTypes.INPUT_TEXT,
-                  custom_id: "proposal",
-                  style: 2,
-                  label: "Complete this sentence: I propose ...",
-                },
-              ],
-            },
-          ],
+          components: [{
+            type: MessageComponentTypes.ACTION_ROW,
+            components: [{
+              type: MessageComponentTypes.INPUT_TEXT,
+              custom_id: "proposal",
+              style: 2,
+              label: "Complete this sentence: I propose ...",
+              required: true,
+            }],
+          }],
         },
       });
     }
-    else if (name === "learn") {
-      // Send a message into the channel where command was triggered from
+
+    if (name === "learn") {
       return res.send({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
         data: {
           content: "Learn more about...",
-          components: [
-            {
-              type: MessageComponentTypes.ACTION_ROW,
-              components: [
-                {
-                  type: MessageComponentTypes.BUTTON,
-                  url: "https://mccarthyshow.com/the-core/",
-                  label: "Core Prototocols",
-                  style: ButtonStyleTypes.LINK,
-                },
-                {
-                  type: MessageComponentTypes.BUTTON,
-                  url: "https://greatness.rocks/check-in-for-optimal-team-performance/",
-                  label: "Check In",
-                  style: ButtonStyleTypes.LINK,
-                },
-                {
-                  type: MessageComponentTypes.BUTTON,
-                  url: "https://greatness.rocks/check-out/",
-                  label: "Check Out",
-                  style: ButtonStyleTypes.LINK,
-                },
-                {
-                  type: MessageComponentTypes.BUTTON,
-                  url: "https://greatness.rocks/decider/",
-                  label: "Decider",
-                  style: ButtonStyleTypes.LINK,
-                },
-              ],
-            },
-          ],
+          components: [{
+            type: MessageComponentTypes.ACTION_ROW,
+            components: [
+              { type: MessageComponentTypes.BUTTON, url: "https://mccarthyshow.com/the-core/", label: "Core Protocols", style: ButtonStyleTypes.LINK },
+              { type: MessageComponentTypes.BUTTON, url: "https://greatness.rocks/check-in-for-optimal-team-performance/", label: "Check In", style: ButtonStyleTypes.LINK },
+              { type: MessageComponentTypes.BUTTON, url: "https://greatness.rocks/check-out/", label: "Check Out", style: ButtonStyleTypes.LINK },
+              { type: MessageComponentTypes.BUTTON, url: "https://greatness.rocks/decider/", label: "Decider", style: ButtonStyleTypes.LINK },
+            ],
+          }],
         },
-      })
- 
-    } 
-    else if (name === "checkin") {
+      });
+    }
+
+    if (name === "checkin") {
       return res.send({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
         data: {
           content: "",
           tts: false,
-          components: [
-            {
-              type: 1,
-              components: [
-                {
-                  custom_id: `checkin_protocol`,
-                  placeholder: `✔️ Choose emotions. You can select more than one.`,
-                  options: [
-                    {
-                      label: `Mad`,
-                      value: `😡 mad`,
-                      emoji: {
-                        id: null,
-                        name: `😡`,
-                      },
-                      default: false,
-                    },
-                    {
-                      label: `Sad`,
-                      value: `😭 sad`,
-                      emoji: {
-                        id: null,
-                        name: `😭`,
-                      },
-                      default: false,
-                    },
-                    {
-                      label: `Glad`,
-                      value: `😄 glad`,
-                      emoji: {
-                        id: null,
-                        name: `😄`,
-                      },
-                      default: false,
-                    },
-                    {
-                      label: `Afraid`,
-                      value: `😨 afraid`,
-                      emoji: {
-                        id: null,
-                        name: `😨`,
-                      },
-                      default: false,
-                    },
-                  ],
-                  min_values: 1,
-                  max_values: 4,
-                  type: 3,
-                },
+          components: [{
+            type: MessageComponentTypes.ACTION_ROW,
+            components: [{
+              custom_id: "checkin_protocol",
+              placeholder: "✔️ Choose emotions. You can select more than one.",
+              options: [
+                { label: "Mad", value: "😡 mad", emoji: { id: null, name: "😡" }, default: false },
+                { label: "Sad", value: "😭 sad", emoji: { id: null, name: "😭" }, default: false },
+                { label: "Glad", value: "😄 glad", emoji: { id: null, name: "😄" }, default: false },
+                { label: "Afraid", value: "😨 afraid", emoji: { id: null, name: "😨" }, default: false },
               ],
-            },
-          ],
-          allowed_mentions: {
-            replied_user: false,
-            parse: ["everyone"],
-          },
-          embeds: [
-            {
-              type: "rich",
-              title: `Check In Protocol`,
-              description: `Use Check In to begin meetings, or anytime it would add more value to the current team interactions.`,
-              color: 0x00ffff,
-            },
-          ],
+              min_values: 1,
+              max_values: 4,
+              type: 3,
+            }],
+          }],
+          allowed_mentions: { replied_user: false, parse: ["everyone"] },
+          embeds: [{
+            type: "rich",
+            title: "Check In Protocol",
+            description: "Use Check In to begin meetings, or anytime it would add more value to the current team interactions.",
+            color: 0x00ffff,
+          }],
         },
       });
     }
-     
-  else if (name === "checkout") {
-     return res.send({
-          type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-          data: {
-            content: "Your presence signifies engagement. Check Out when you cannot maintain the Core Commitments.",
-            components: [
-              {
-                type: MessageComponentTypes.ACTION_ROW,
-                components: [
-                  {
-                    type: MessageComponentTypes.BUTTON,
-                    custom_id: "checkout_protocol",
-                    label: "Check Out",
-                    style: ButtonStyleTypes.PRIMARY,
-                  },
 
-                ],
-              },
-            ],
-          },
-        })
-  }
-}
-   
-//*********************** INTERACTION RESPONSES *************************//
-
-// -----------------------------------
-// Handle requests from interactive components
-// -----------------------------------
-  if (type === InteractionType.MESSAGE_COMPONENT) {
-    // custom_id 
-    const componentId = data.custom_id;
-    // user who clicked button
-    const userId = req.body.member.user.id;
-    
-//CHECK OUT Protocol  
-     if (componentId === 'checkout_protocol') {
+    if (name === "checkout") {
       return res.send({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-        data: { content: `@here <@${userId}> checked out.` },
-      }); 
-     }
-    
-//CHECK IN Protocol
- if (componentId === 'checkin_protocol') {
-//variable to hold all values selected from menu
- var checkinvalues = "";
-   //find maximum number of values selected
-   var max = data.values.length;
-   //use loop to add the variables into a string with a ", and" between the last two values
-   for (var i=0; i<max; i++)
-     {
-       checkinvalues += data.values[i];
-       if (max > 1 && i < (max-2)){checkinvalues += ", ";}
-       if (i === (max-2)){ checkinvalues += ", and ";}
-     }
-      
-
-      // Send results
-      return res.send({
-        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-        data: { content: `@here <@${userId}> checked in: ${checkinvalues}` },
+        data: {
+          content: "Your presence signifies engagement. Check Out when you cannot maintain the Core Commitments.",
+          components: [{
+            type: MessageComponentTypes.ACTION_ROW,
+            components: [{
+              type: MessageComponentTypes.BUTTON,
+              custom_id: "checkout_protocol",
+              label: "Check Out",
+              style: ButtonStyleTypes.PRIMARY,
+            }],
+          }],
+        },
       });
     }
   }
-// -----------------------------------
-// Handle modal submissions
-// -----------------------------------
+
+  if (type === InteractionType.MESSAGE_COMPONENT) {
+    const userId = getInteractionUserId(req.body);
+    if (!userId) return res.status(400).send({ error: "Missing interaction user" });
+
+    if (data?.custom_id === "checkout_protocol") {
+      return res.send({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+        data: {
+          content: `@here <@${userId}> checked out.`,
+          allowed_mentions: { parse: ["everyone"], users: [userId], roles: [] },
+        },
+      });
+    }
+
+    if (data?.custom_id === "checkin_protocol") {
+      const checkinValues = formatCheckinValues(data.values);
+      if (!checkinValues) return res.status(400).send({ error: "Missing checked-in emotions" });
+      return res.send({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+        data: {
+          content: `@here <@${userId}> checked in: ${checkinValues}`,
+          allowed_mentions: { parse: ["everyone"], users: [userId], roles: [] },
+        },
+      });
+    }
+  }
+
   if (type === InteractionType.APPLICATION_MODAL_SUBMIT) {
-    // custom_id of modal
-    const modalId = data.custom_id;
-    // user ID of member who filled out modal
-    const userId = req.body.member.user.id;
+    const userId = getInteractionUserId(req.body);
+    if (!userId) return res.status(400).send({ error: "Missing interaction user" });
 
-    if (modalId === "decider_proposal") {
-      let proposal_text = "";
-       for (let action of data.components) {
-        let inputComponent = action.components[0];
-        proposal_text += `${inputComponent.value}\n`;
-      }
-    const allowedUserMentions = [userId];
+    if (data?.custom_id === "decider_proposal") {
+      const proposalText = (data.components ?? [])
+        .flatMap((action) => action.components ?? [])
+        .map((component) => component.value?.trim())
+        .filter(Boolean)
+        .join("\n");
 
-return res.send({
-  type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-  data: {
-    content:
-      `<@${userId}> has initiated a Decider. ` +
-      `Respond with 👍 thumbs up or 👎 thumbs down.\n\n` +
-      `<@${userId}> proposes ${proposal_text}`,
-    allowed_mentions: {
-      parse: [],
-      users: allowedUserMentions,
-      roles: [],
-    },
-  },
+      if (!proposalText) return res.status(400).send({ error: "Proposal text is required" });
+
+      return res.send({
+        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+        data: {
+          content:
+            `<@${userId}> has initiated a Decider. ` +
+            "Respond with 👍 thumbs up or 👎 thumbs down.\n\n" +
+            `<@${userId}> proposes ${proposalText}`,
+          allowed_mentions: { parse: [], users: [userId], roles: [] },
+        },
+      });
+    }
+  }
+
+  return res.status(400).send({ error: "Unsupported interaction" });
 });
 
-      
-//-----------------------------------------------------
-app.listen(PORT, () => {
+app.use((error, req, res, next) => {
+  console.error(error);
+  if (res.headersSent) return next(error);
+  return res.status(error.status ?? 500).json({ error: "Internal server error" });
+});
+
+export { app };
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  app.listen(PORT, () => {
   console.log("Listening on port", PORT);
-
-  // Check if guild commands are installed (if not, install them)
-  HasGuildCommands(process.env.APP_ID, process.env.GUILD_ID, [
-    DECIDER_COMMAND,
-    CHECK_IN_COMMAND,
-    CHECK_OUT_COMMAND,
-    LEARN_COMMAND,
-    PROPOSAL_COMMAND,
-  ]);
-});
+    void HasGuildCommands(process.env.APP_ID, process.env.GUILD_ID, [
+      DECIDER_COMMAND,
+      CHECK_IN_COMMAND,
+      CHECK_OUT_COMMAND,
+      LEARN_COMMAND,
+      PROPOSAL_COMMAND,
+    ]);
+  });
+}
