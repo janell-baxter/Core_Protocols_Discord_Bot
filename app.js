@@ -294,16 +294,24 @@ if (type === InteractionType.PING) {
         let inputComponent = action.components[0];
         proposal_text += `${inputComponent.value}\n`;
       }
-      return res.send({
-        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-        data: {
-          content: `@here <@${userId}> has initiated a Decider. Respond with 👍 thumbs up or 👎 thumbs down.\n\n<@${userId}> proposes ${proposal_text}`,
-        },
-      });
-    }
-  }
+    const allowedUserMentions = [userId];
+
+return res.send({
+  type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+  data: {
+    content:
+      `<@${userId}> has initiated a Decider. ` +
+      `Respond with 👍 thumbs up or 👎 thumbs down.\n\n` +
+      `<@${userId}> proposes ${proposal_text}`,
+    allowed_mentions: {
+      parse: [],
+      users: allowedUserMentions,
+      roles: [],
+    },
+  },
 });
 
+      
 //-----------------------------------------------------
 app.listen(PORT, () => {
   console.log("Listening on port", PORT);
