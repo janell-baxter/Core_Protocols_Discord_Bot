@@ -138,8 +138,11 @@ app.post("/interactions", (req, res) => {
       return res.send({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
         data: {
-          content: `@here <@${userId}> checked out.`,
-          allowed_mentions: { parse: ["everyone"], users: [userId], roles: [] },
+          content: `<@${userId}> checked out.`,
+          allowed_mentions: {
+            parse: [],
+            users: [userId]
+           },
         },
       });
     }
@@ -150,9 +153,11 @@ app.post("/interactions", (req, res) => {
       return res.send({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
         data: {
-          content: `@here <@${userId}> checked in: ${checkinValues}`,
-          allowed_mentions: { parse: ["everyone"], users: [userId], roles: [] },
-        },
+          content: `<@${userId}> checked in: ${checkinValues}`,
+          allowed_mentions: {
+            parse: [],
+            users: [userId]
+           },
       });
     }
   }
