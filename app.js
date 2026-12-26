@@ -23,14 +23,27 @@ function validateServerConfig() {
       "PUBLIC_KEY must be a valid Discord public key"
     );
   }
+  for (const [name, value] of [
+    ["APP_ID", process.env.APP_ID],
+    ["GUILD_ID", process.env.GUILD_ID],
+  ]) {
+    if (value !== undefined && value !== "" && !DISCORD_SNOWFLAKE.test(value)) {
+      throw new Error(`${name} must be a valid Discord snowflake`);
+    }
+  }
 }
 const app = express();
 const PORT = process.env.PORT || 3000;
-app.use(express.json({ verify: VerifyDiscordRequest(process.env.PUBLIC_KEY) }));
+app.use(express.json({
+  limit: "100kb",
+  verify: VerifyDiscordRequest(process.env.PUBLIC_KEY),
+}));
 const MAX_PROPOSAL_LENGTH = 1500;
+const DISCORD_SNOWFLAKE = /^\d{17,20}$/;
 
 export function getInteractionUserId(interaction) {
-  return interaction.member?.user?.id ?? interaction.user?.id ?? null;
+  const userId = interaction.member?.user?.id ?? interaction.user?.id ?? null;
+  return DISCORD_SNOWFLAKE.test(userId ?? "") ? userId : null;
 }
 
 export function formatCheckinValues(values) {
@@ -129,7 +142,7 @@ app.post("/interactions", (req, res) => {
               type: 3,
             }],
           }],
-          allowed_mentions: { replied_user: false, parse: ["everyone"] },
+          allowed_mentions: { replied_user: false, parse: [] },
           embeds: [{
             type: "rich",
             title: "Check In Protocol",
@@ -199,6 +212,7 @@ app.post("/interactions", (req, res) => {
       }
     });
   }
+  }
 
   if (type === InteractionType.APPLICATION_MODAL_SUBMIT) {
     const userId = getInteractionUserId(req.body);
@@ -212,10 +226,7 @@ app.post("/interactions", (req, res) => {
         .join("\n");
 
       if (!proposalText) return res.status(400).send({ error: "Proposal text is required" });
-      if (
-      !proposalText ||
-      proposalText.length > MAX_PROPOSAL_LENGTH
-      ) {
+      if (proposalText.length > MAX_PROPOSAL_LENGTH) {
         return res.status(400).json({
           error: "Invalid proposal length"
         });
