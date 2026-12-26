@@ -5,6 +5,28 @@ export function VerifyDiscordRequest(clientKey) {
     const signature = req.get('X-Signature-Ed25519');
     const timestamp = req.get('X-Signature-Timestamp');
 
+    if (
+      !/^[a-f0-9]{128}$/i.test(signature ?? "") ||
+      !/^\d+$/.test(timestamp ?? "")
+    ) {
+      const error = new Error("Invalid signature headers");
+      error.status = 401;
+      throw error;
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const requestTime = Number(timestamp);
+    const tolerance = 300;
+    
+    if (
+      !Number.isSafeInteger(requestTime) ||
+      Math.abs(now - requestTime) > tolerance
+    ) {
+      const error = new Error("Expired request timestamp");
+      error.status = 401;
+      throw error;
+    }
+
     if (!clientKey || !signature || !timestamp) {
       const error = new Error('Missing Discord request signature');
       error.status = 401;
