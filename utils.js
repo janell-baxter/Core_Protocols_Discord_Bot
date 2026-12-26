@@ -57,6 +57,7 @@ export async function DiscordRequest(endpoint, options) {
       'User-Agent': 'DiscordBot'
     },
     ...requestOptions
+    signal: AbortSignal.timeout(5000)
   });
   // throw API errors
   if (!res.ok) {
