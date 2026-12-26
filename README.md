@@ -4,6 +4,9 @@ A Discord app for facilitating the [Core Protocols](https://mccarthyshow.com/the
 
 The bot implements slash commands, Discord components, and HTTP interaction responses using Express and the Discord Interactions library.
 
+## Privacy Statement
+This bot does not independently store emotional disclosures, proposal content, or interaction tokens. Completed Check Ins and proposals are posted to Discord and remain subject to the server's message retention policies and Discord's privacy practices.
+
 ## Available Commands
 
 | Command | Description |
@@ -26,14 +29,13 @@ The bot automatically tries to register guild slash commands when it starts. It 
 ## Setup
 
 1. Create a Discord application and bot in the [Discord Developer Portal](https://discord.com/developers/docs/getting-started).
-2. Add the bot to your Discord server.
-3. Install dependencies:
+2. Install dependencies:
 
    ```sh
    npm ci
    ```
 
-4. Set the following environment variables:
+3. Set the following environment variables:
 
    | Variable | Purpose |
    | --- | --- |
@@ -43,18 +45,19 @@ The bot automatically tries to register guild slash commands when it starts. It 
    | `PUBLIC_KEY` | Discord public key used to verify interaction signatures. |
    | `PORT` | Optional HTTP port; defaults to `3000`. |
 
-5. Configure the Discord application's interaction endpoint URL as:
+4. Configure the Discord application's interaction endpoint URL as:
 
    ```text
    https://your-host.example/interactions
    ```
 
-6. Start the app:
+5. Start the app:
 
    ```sh
    npm start
    ```
-
+6. Add the bot to your Discord server.
+   
 On startup, the app listens on the configured port and checks whether the configured guild commands are already installed. Missing commands are installed through the Discord API.
 
 ## Project Structure
