@@ -6,26 +6,41 @@ export async function HasGuildCommands(appId, guildId, commands) {
     console.warn("Skipping guild command registration: APP_ID or GUILD_ID is not configured");
     return;
   }
-  await Promise.all(commands.map((command) => HasGuildCommand(appId, guildId, command)));
+  const results = await Promise.allSettled(
+    commands.map((command) => HasGuildCommand(appId, guildId, command))
+  );
+  const failures = results.filter((result) => result.status === "rejected");
+  if (failures.length > 0) {
+    for (const failure of failures) {
+      console.error("Guild command registration failed", {
+        message: failure.reason?.message ?? "Unknown error",
+      });
+    }
+  }
 }
 
 // Checks for a command
 async function HasGuildCommand(appId, guildId, command) {
   // API endpoint to get and post guild commands
   const endpoint = `applications/${appId}/guilds/${guildId}/commands`;
-  try { const res = await DiscordRequest(endpoint, { method: "GET" }); const data = await res.json();
-    if (Array.isArray(data)) {const installedNames = data.map((c) => c["name"]);
-      if (!installedNames.includes(command.name)) {
-        console.log(`Installing "${command.name}"`);
-        await InstallGuildCommand(appId, guildId, command);
-      } else { console.log(`"${command["name"]}" command already installed`);}}} catch (err) {console.error(err);}
+  const res = await DiscordRequest(endpoint, { method: "GET" });
+  const data = await res.json();
+  if (!Array.isArray(data)) {
+    throw new Error("Discord returned an invalid guild command list");
+  }
+  const installedNames = data.map((c) => c.name);
+  if (!installedNames.includes(command.name)) {
+    console.log(`Installing "${command.name}"`);
+    await InstallGuildCommand(appId, guildId, command);
+  } else {
+    console.log(`"${command.name}" command already installed`);
+  }
 }
 // Command installation
 export async function InstallGuildCommand(appId, guildId, command) {
   // API endpoint to get and post guild commands
   const endpoint = `applications/${appId}/guilds/${guildId}/commands`;
-  // install command
-  try {await DiscordRequest(endpoint, { method: "POST", body: command });} catch (err) {console.error(err);}}
+  await DiscordRequest(endpoint, { method: "POST", body: command });}
 
 
 //*********************** CUSTOM CODE *************************//
