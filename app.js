@@ -30,7 +30,7 @@ export function formatCheckinValues(values) {
   return `${values.slice(0, -1).join(", ")}, and ${values.at(-1)}`;
 }
 
-app.post("/interactions", async (req, res) => {
+app.post("/interactions", (req, res) => {
   const { type, data } = req.body;
 
   if (type === InteractionType.PING) {
@@ -187,9 +187,22 @@ app.post("/interactions", async (req, res) => {
 });
 
 app.use((error, req, res, next) => {
-  console.error(error);
-  if (res.headersSent) return next(error);
-  return res.status(error.status ?? 500).json({ error: "Internal server error" });
+  const status = error.status ?? 500;
+
+  console.error("Interaction request failed", {
+    status,
+    type: error.type ?? "application.error"
+  });
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  return res.status(status).json({
+    error: status >= 500
+      ? "Internal server error"
+      : "Invalid request"
+  });
 });
 
 export { app };
