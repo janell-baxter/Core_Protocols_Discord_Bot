@@ -30,7 +30,7 @@ The bot automatically tries to register guild slash commands when it starts. It 
 3. Install dependencies:
 
    ```sh
-   npm install
+   npm ci
    ```
 
 4. Set the following environment variables:
