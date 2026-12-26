@@ -61,11 +61,14 @@ export async function DiscordRequest(endpoint, options) {
   });
   // throw API errors
   if (!res.ok) {
+    const text = await res.text();
+
     let data;
+    
     try {
-      data = await res.json();
+      data = JSON.parse(text);
     } catch {
-      data = await res.text();
+      data = text;
     }
     throw new Error(`Discord API ${res.status}: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
   }
