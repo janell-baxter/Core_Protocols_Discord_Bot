@@ -15,6 +15,14 @@ import {
   HasGuildCommands,
 } from "./commands.js";
 
+function validateServerConfig() {
+  const publicKey = process.env.PUBLIC_KEY;
+  if (!/^[a-f0-9]{64}$/i.test(publicKey ?? "")) {
+    throw new Error(
+      "PUBLIC_KEY must be a valid Discord public key"
+    );
+  }
+}
 const app = express();
 const PORT = process.env.PORT || 3000;
 app.use(express.json({ verify: VerifyDiscordRequest(process.env.PUBLIC_KEY) }));
@@ -250,6 +258,7 @@ app.use((error, req, res, next) => {
 export { app };
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  validateServerConfig();
   app.listen(PORT, () => {
   console.log("Listening on port", PORT);
     void HasGuildCommands(process.env.APP_ID, process.env.GUILD_ID, [
