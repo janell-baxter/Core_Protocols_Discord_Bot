@@ -18,6 +18,7 @@ import {
 const app = express();
 const PORT = process.env.PORT || 3000;
 app.use(express.json({ verify: VerifyDiscordRequest(process.env.PUBLIC_KEY) }));
+const MAX_PROPOSAL_LENGTH = 1500;
 
 export function getInteractionUserId(interaction) {
   return interaction.member?.user?.id ?? interaction.user?.id ?? null;
@@ -28,6 +29,23 @@ export function formatCheckinValues(values) {
   if (values.length === 1) return values[0];
   if (values.length === 2) return `${values[0]} and ${values[1]}`;
   return `${values.slice(0, -1).join(", ")}, and ${values.at(-1)}`;
+}
+
+const VALID_EMOTIONS = new Set([
+  "😡 mad",
+  "😭 sad",
+  "😄 glad",
+  "😨 afraid"
+]);
+
+export function isValidCheckinValues(values) {
+  return (
+    Array.isArray(values) &&
+    values.length >= 1 &&
+    values.length <= VALID_EMOTIONS.size &&
+    new Set(values).size === values.length &&
+    values.every(value => VALID_EMOTIONS.has(value))
+  );
 }
 
 app.post("/interactions", (req, res) => {
@@ -49,11 +67,13 @@ app.post("/interactions", (req, res) => {
           components: [{
             type: MessageComponentTypes.ACTION_ROW,
             components: [{
-              type: MessageComponentTypes.INPUT_TEXT,
-              custom_id: "proposal",
-              style: 2,
-              label: "Complete this sentence: I propose ...",
-              required: true,
+               type: MessageComponentTypes.INPUT_TEXT,
+                custom_id: "proposal",
+                style: 2,
+                label: "Complete this sentence: I propose ... ",
+                required: true,
+                min_length: 1,
+                max_length: MAX_PROPOSAL_LENGTH
             }],
           }],
         },
@@ -147,19 +167,28 @@ app.post("/interactions", (req, res) => {
       });
     }
 
-    if (data?.custom_id === "checkin_protocol") {
-      const checkinValues = formatCheckinValues(data.values);
-      if (!checkinValues) return res.status(400).send({ error: "Missing checked-in emotions" });
-      return res.send({
-        type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-        data: {
-          content: `<@${userId}> checked in: ${checkinValues}`,
-          allowed_mentions: {
-            parse: [],
-            users: [userId]
-           },
+  if (data?.custom_id === "checkin_protocol") {
+    // Validate the selected emotions
+    if (!isValidCheckinValues(data.values)) {
+      return res.status(400).json({
+        error: "Invalid Check In selection"
       });
     }
+  
+    // Format the validated emotions
+    const checkinValues = formatCheckinValues(data.values);
+  
+    // Send the Check In response
+    return res.send({
+      type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+      data: {
+        content: `<@${userId}> checked in: ${checkinValues}`,
+        allowed_mentions: {
+          parse: [],
+          users: [userId]
+        }
+      }
+    });
   }
 
   if (type === InteractionType.APPLICATION_MODAL_SUBMIT) {
@@ -174,6 +203,14 @@ app.post("/interactions", (req, res) => {
         .join("\n");
 
       if (!proposalText) return res.status(400).send({ error: "Proposal text is required" });
+      if (
+      !proposalText ||
+      proposalText.length > MAX_PROPOSAL_LENGTH
+      ) {
+        return res.status(400).json({
+          error: "Invalid proposal length"
+        });
+      }
 
       return res.send({
         type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
