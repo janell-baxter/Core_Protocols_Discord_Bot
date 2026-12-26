@@ -100,6 +100,9 @@ The interaction handlers include:
 - Update Discord signature verification and API request behavior in `utils.js`.
 - Update the resource links displayed by `/learn` in `app.js`.
 
+## Credits
+This project was built using the [example discord app](https://github.com/discord/discord-example-app) provided by [Shay DeWael](https://github.com/shaydewael) as a starting point.
+
 ## License
 
 This project is released under the GPLv3 license. See [GPLv3](https://choosealicense.com/licenses/gpl-3.0/) for details.
