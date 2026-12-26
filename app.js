@@ -14,6 +14,7 @@ import {
   PROPOSAL_COMMAND,
   HasGuildCommands,
 } from "./commands.js";
+import { pathToFileURL } from "node:url";
 
 function validateServerConfig() {
   const publicKey = process.env.PUBLIC_KEY;
@@ -257,7 +258,8 @@ app.use((error, req, res, next) => {
 
 export { app };
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href) {
   validateServerConfig();
   app.listen(PORT, () => {
   console.log("Listening on port", PORT);
