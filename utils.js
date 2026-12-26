@@ -49,15 +49,14 @@ export async function DiscordRequest(endpoint, options) {
 
   const requestOptions = { ...options };
   if (requestOptions.body) requestOptions.body = JSON.stringify(requestOptions.body);
-  // Use node-fetch to make requests
   const res = await fetch(url, {
     headers: {
       Authorization: `Bot ${process.env.DISCORD_TOKEN}`,
       'Content-Type': 'application/json; charset=UTF-8',
       'User-Agent': 'DiscordBot'
     },
-    ...requestOptions
-    signal: AbortSignal.timeout(5000)
+    ...requestOptions,
+    signal: AbortSignal.timeout(5000),
   });
   // throw API errors
   if (!res.ok) {
